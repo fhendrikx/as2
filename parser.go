@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 )
 
@@ -10,8 +9,6 @@ func parseCode(fields []string) ([]instType, error) {
 	code, ok := instTypeTab[fields[0]]
 
 	if ok {
-		fmt.Printf("%s\n", fields[0])
-
 		return code, nil
 	}
 
@@ -82,8 +79,6 @@ func parseFields(fields []string) (instType, error) {
 		return instType{}, err
 	}
 
-	fmt.Printf("FOUND %+v\n", code)
-
 	// parse operands
 
 	oper, err := parseOperands(fields)
@@ -91,14 +86,9 @@ func parseFields(fields []string) (instType, error) {
 		return instType{}, err
 	}
 
-	fmt.Printf("OPER %+v\n", oper)
-
 	// match operands (looking at the code list)
 
 	for i := range len(code) {
-		fmt.Printf("CMP %+v\n", code[i].ops)
-		fmt.Printf("=== %+v\n", oper)
-
 		// did we find an operands match?
 
 		if slices.Equal(code[i].ops, oper) {

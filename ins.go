@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 )
 
 // instruction and operand structure definitions
@@ -147,8 +146,6 @@ func getInstEncoding(fields []string, ip int, sym symType) (int, []int, error) {
 			return inst.size, []int{opc, (imm >> 8) & 0xFF, imm & 0xFF}, nil
 		default:
 			add := sym[fields[1]]
-
-			fmt.Printf("Hello\n")
 
 			// TODO check sym
 
