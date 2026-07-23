@@ -15,8 +15,13 @@ func (a *asmType) Dump() {
 	}
 }
 
+func (a *asmType) Count() int {
+	return len(*a)
+}
+
 func (a *asmType) Symbols() (symType, error) {
 	sym := symType{}
+
 	ip := 0
 
 	for _, asm := range *a {
@@ -57,6 +62,7 @@ func (a *asmType) Symbols() (symType, error) {
 
 func (a *asmType) Assemble(sym symType) (binType, error) {
 	bin := binType{}
+
 	ip := 0
 
 	for _, asm := range *a {

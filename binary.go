@@ -28,6 +28,16 @@ func (b *binType) Dump() {
 	}
 }
 
+func (b *binType) Count() int {
+	d := 0
+
+	for i := range *b {
+		d += len((*b)[i].bin)
+	}
+
+	return d
+}
+
 func (b *binType) Listing(name string, sym symType) error {
 	// create
 

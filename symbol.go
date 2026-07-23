@@ -27,6 +27,10 @@ func (s symType) Dump() {
 	}
 }
 
+func (s symType) Count() int {
+	return len(s)
+}
+
 func (s symType) Find(symbol string) (int, error) {
 	val, ok := s[symbol]
 

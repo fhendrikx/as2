@@ -11,8 +11,11 @@ import (
 
 var (
 	filename string
-	symbols  bool
-	listing  bool
+	asmCount int
+	symCount int
+	symFlag  bool
+	lstFlag  bool
+	binCount int
 )
 
 func main() {
@@ -27,8 +30,8 @@ func main() {
 		},
 	}
 
-	rootCmd.Flags().BoolVarP(&symbols, "symbols", "s", false, "Show symbols")
-	rootCmd.Flags().BoolVarP(&listing, "listing", "l", false, "Generate listing")
+	rootCmd.Flags().BoolVarP(&symFlag, "symFlag", "s", false, "Show symbols")
+	rootCmd.Flags().BoolVarP(&lstFlag, "lstFlag", "l", false, "Generate listing")
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(1)
@@ -38,21 +41,24 @@ func main() {
 
 	asm, err := Load(filename)
 	if err != nil {
-		fmt.Printf("error: unable to open file: %s\n", err)
+		fmt.Printf("error: %s\n", err)
 		os.Exit(2)
 	}
 
 	basename := strings.TrimSuffix(filename, filepath.Ext(filename))
+	asmCount = asm.Count()
 
-	// symbols
+	// symFlag
 
 	sym, err := asm.Symbols()
 	if err != nil {
-		fmt.Printf("error: symbol table build failed: %s\n", err)
+		fmt.Printf("error: %s\n", err)
 		os.Exit(3)
 	}
 
-	if symbols {
+	symCount = sym.Count()
+
+	if symFlag {
 		sym.Dump()
 	}
 
@@ -60,15 +66,15 @@ func main() {
 
 	bin, err := asm.Assemble(sym)
 	if err != nil {
-		fmt.Printf("error: assembly failed: %s\n", err)
+		fmt.Printf("error: %s\n", err)
 		os.Exit(4)
 	}
 
-	// output - listing
+	// output - lstFlag
 
-	if listing {
+	if lstFlag {
 		if err := bin.Listing(basename+".lst", sym); err != nil {
-			fmt.Printf("error: unable to write listing: %s\n", err)
+			fmt.Printf("error: %s\n", err)
 			os.Exit(5)
 		}
 	}
@@ -76,7 +82,13 @@ func main() {
 	// output - binary
 
 	if err := bin.Save(basename + ".bin"); err != nil {
-		fmt.Printf("error: unable to write binary: %s\n", err)
+		fmt.Printf("error: %s\n", err)
 		os.Exit(6)
 	}
+
+	binCount = bin.Count()
+
+	fmt.Printf("%06d instructions\n", asmCount)
+	fmt.Printf("%06d symbols\n", symCount)
+	fmt.Printf("%06d bytes\n", binCount)
 }
