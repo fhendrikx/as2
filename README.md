@@ -30,7 +30,7 @@ To build, simply invoke:
 
 # Running
 
-To compile a file called test.S, simply invole:
+To compile a file called test.S, simply invoke:
 
     as2 test.S
 
