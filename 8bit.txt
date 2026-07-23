@@ -1,0 +1,181 @@
+
+======================================================================
+8 bit instruction set
+======================================================================
+
+ 8bit instructions
+16bit address space
+
+ 4 user registers (2bit encoded)
+
+0xff00 - 0xffff: stack start (0x0100 bytes)
+0xfe00 - 0xfeff: variables   (0x0100 bytes)
+0x0000 - 0xefff: code        (0xf000 bytes)
+
+
+======================================================================
+instructions
+======================================================================
+
+O=option
+S=reg (src)
+D=reg (dst)
+I=immediate (08 or 16bit)
+
+
+# NONE
+
+76543210
+000OOO00
+
+OOO
+000 - NOP           - 0x00
+001 - unused
+010 - unused
+011 - unused
+100 - unused
+101 - unused
+110 - unused
+111 - unused
+
+Examples
+
+NOP                 - 00000000
+
+
+# IMM
+
+76543210 76543210
+001OOO00 IIIIIIII
+
+76543210 76543210 76543210
+001OOO00 IIIIIIII IIIIIIII
+
+OOO
+000 - JMP ADDR      - 0x20
+001 - JC  ADDR      - 0x24
+010 - JZ  ADDR      - 0x28
+011 - unused
+100 - JMP ADDR      - 0x30  - 16bit
+101 - JC  ADDR      - 0x34  - 16bit
+110 - JZ  ADDR      - 0x38  - 16bit
+111 - unused
+
+Examples
+
+JMP 0x10            - 00100000 00010000
+JMP 0x7F            - 00100000 01111111 (007F / 127)
+JMP 0x80            - 00100000 10000000 (FF80 / -128)
+JMP 0xFE            - 00100000 11111110 (FFFE / -2)
+JMP 0xFF            - 00100000 11111111 (FFFF / -1))
+
+JMP 0x8000          - 00100010 10000000 00000000
+JMP 0xFFFF          - 00100010 11111111 11111111
+
+
+# REG (ALU-based)
+
+76543210
+010OOORR
+
+OOO
+000 - ADD REG[,AX]  - 0x40
+001 - unused
+010 - SHL REG[,AX]  - 0x48
+011 - SHR REG[,AX]  - 0x4C
+100 - unused
+101 - AND REG[,AX]  - 0x54
+110 - OR  REG[,AX]  - 0x58
+111 - XOR REG[,AX]  - 0x5C
+
+Examples
+
+ADD %AX             - 01000000
+ADD %DX             - 01000011
+
+
+# REG
+
+76543210
+011OOORR
+
+OOO
+000 - unused
+001 - unused
+010 - unused
+011 - unused
+100 - PUSH          - 0x70
+101 - POP           - 0x74
+110 - unused
+111 - unused
+
+Examples
+
+POP %AX             - 01110000
+POP %DX             - 01110011
+
+
+# REG/REG & IMM/REG
+
+76543210
+10OOSSDD
+
+76543210 76543210
+10OOxxDD IIIIIIII
+
+OO
+00 - CMP REG,REG    - 0x80
+01 - CMP IMM,REG    - 0x90
+10 - MOV REG,REG    - 0xA0
+11 - MOV IMM,REG    - 0xB0
+
+Examples
+
+CMP %AX,%DX         - 10000011
+CMP %DX,%AX         - 10001100
+
+MOV %AX,%DX         - 10010011
+MOV %DX,%AX         - 10011100
+
+CMP $0,%AX          - 10100000 00000000
+CMP $FF,%DX         - 10100011 11111111
+
+MOV $0,%AX          - 10110000 00000000
+MOV $FF,%DX         - 10110011 11111111
+
+
+# REG/MEM & MEM/REG
+
+76543210 76543210
+11OOSSxx IIIIIIII
+
+76543210 76543210
+11OOxxDD IIIIIIII
+
+76543210 76543210 76543210
+11OOSSxx IIIIIIII IIIIIIII
+
+76543210 76543210 76543210
+11OOxxDD IIIIIIII IIIIIIII
+
+OO
+00 - MOV REG,MEM    - 0xC0
+01 - MOV MEM,REG    - 0xD0
+10 - MOV REG,MEM    - 0xE0  - 16bit
+11 - MOV MEM,REG    - 0xF0  - 16bit
+
+Examples
+
+MOV %AX,($0)        - 11000000 00000000
+MOV %DX,($FF)       - 11001100 11111111
+
+MOV ($FF),$AX       - 11010000 11111111
+MOV ($0),$DX        - 11010011 00000000
+
+MOV %AX,($0)        - 11100000 00000000 00000000
+MOV %DX,($FFFF)     - 11101100 11111111 11111111
+
+MOV ($FFFF),$AX     - 11110000 11111111 11111111
+MOV ($0),$DX        - 11110011 00000000 00000000
+
+
