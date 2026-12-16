@@ -32,6 +32,8 @@ func parseOper(line *asmLine) ([]operType, error) {
 			oper = append(oper, REG)
 		} else if isRSP(line.fields[i]) {
 			oper = append(oper, RSP)
+		} else if isFlag(line.fields[i]) {
+			oper = append(oper, FLG)
 		} else if isImm(line.fields[i]) {
 			oper = append(oper, IMM)
 		} else if isDir(line.fields[i]) {
@@ -56,7 +58,7 @@ func parseCond(line *asmLine) (uint16, error) {
 
 	for i := range line.fields {
 		if isCond(line.fields[i]) {
-			flag, err := getFlag(line.fields[i])
+			flag, err := getCond(line.fields[i])
 			if err != nil {
 				return 0, err
 			}

@@ -40,6 +40,27 @@ func isRSP(str string) bool {
 	return str == "%sp"
 }
 
+func isFlag(str string) bool {
+	// format: &fl
+	if str[0] != '&' {
+		return false
+	}
+
+	_, ok := flagTab[str]
+
+	return ok
+}
+
+func getFlag(str string) (uint16, error) {
+	reg, ok := flagTab[str]
+
+	if ok {
+		return reg, nil
+	}
+
+	return 0, errors.New("unrecognised flag")
+}
+
 func isImm(str string) bool {
 	// format: $0x0000 | 0000
 	match, _ := regexp.MatchString("^\\$(0x[0-9a-f]+|[0-9]+)$", str)
@@ -97,7 +118,7 @@ func isDest(str string) bool {
 }
 
 func isCond(str string) bool {
-	// format: &cd
+	// format: |cd
 	if str[0] != '|' {
 		return false
 	}
@@ -107,12 +128,12 @@ func isCond(str string) bool {
 	return ok
 }
 
-func getFlag(str string) (uint16, error) {
+func getCond(str string) (uint16, error) {
 	reg, ok := condTab[str]
 
 	if ok {
 		return reg, nil
 	}
 
-	return 0, errors.New("unrecognised flag")
+	return 0, errors.New("unrecognised condition")
 }

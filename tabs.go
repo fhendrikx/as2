@@ -2,6 +2,15 @@ package main
 
 // this file defines the flags, registers and instruction definitions
 
+// flag table
+
+var flagTab = map[string]uint16{
+	"&zf": 1,
+	"&cf": 2,
+	"&of": 4,
+	"&nf": 8,
+}
+
 // cond table
 
 var condTab = map[string]uint16{
@@ -48,10 +57,11 @@ const (
 	None operType = iota
 	REG           // register
 	RSP           // register SP
+	FLG           // flag
 	IMM           // immediate
 	DIR           // direct
 	IND           // indirect
-	FLG           // flag
+	CND           // condition
 	LBL           // label
 )
 
@@ -83,11 +93,18 @@ var instTab = map[string][]instType{
 		{size: 1, opc: 0x09, ops: []operType{REG, IND}},
 	},
 
+	"set": {
+		{size: 1, opc: 0x0A, ops: []operType{FLG}},
+	},
+	"clr": {
+		{size: 1, opc: 0x0B, ops: []operType{FLG}},
+	},
+
 	"jmp": {
-		{size: 2, opc: 0x0B, ops: []operType{LBL}},
+		{size: 2, opc: 0x0D, ops: []operType{LBL}},
 	},
 	"call": {
-		{size: 2, opc: 0x0C, ops: []operType{LBL}},
+		{size: 2, opc: 0x0E, ops: []operType{LBL}},
 	},
 	"ret": {
 		{size: 1, opc: 0x0F},

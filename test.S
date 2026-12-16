@@ -12,6 +12,15 @@ start:
     pop %r3
     pop %r3 |zf
 
+    set &zf
+    clr &zf
+    set &cf
+    clr &cf
+    set &of
+    clr &of
+    set &nf
+    clr &nf
+
     cpy %r0,%r1
     cpy %r1,%r0             # nop
     cpy $256,%r2
