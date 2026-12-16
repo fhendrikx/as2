@@ -38,9 +38,9 @@ func parseOper(line *asmLine) ([]operType, error) {
 			oper = append(oper, DIR)
 		} else if isInd(line.fields[i]) {
 			oper = append(oper, IND)
-		} else if isFlag(line.fields[i]) {
+		} else if isCond(line.fields[i]) {
 			// no-op
-			// flags are ignored when compiling operands
+			// conditions are ignored when compiling operands
 		} else if isLabel(line.fields[i]) {
 			oper = append(oper, LBL)
 		} else if isDest(line.fields[i]) {
@@ -51,11 +51,11 @@ func parseOper(line *asmLine) ([]operType, error) {
 	return oper, nil
 }
 
-func parseFlag(line *asmLine) (uint16, error) {
+func parseCond(line *asmLine) (uint16, error) {
 	var cond uint16 = 0
 
 	for i := range line.fields {
-		if isFlag(line.fields[i]) {
+		if isCond(line.fields[i]) {
 			flag, err := getFlag(line.fields[i])
 			if err != nil {
 				return 0, err

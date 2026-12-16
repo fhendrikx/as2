@@ -32,7 +32,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		return 0, []uint16{0}, err
 	}
 
-	flag, err := parseFlag(line)
+	cond, err := parseCond(line)
 	if err != nil {
 		return 0, []uint16{0}, err
 	}
@@ -42,7 +42,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		// 0 operands
 		//
 
-		return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, 0)}, nil
+		return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0)}, nil
 	} else if len(inst.ops) == 1 {
 		//
 		// 1 operand
@@ -52,11 +52,11 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		case REG:
 			// push, pop, inc, dec
 			reg, _ := getReg(line.fields[1])
-			return inst.size, []uint16{getEncoding(inst.opc, flag, reg, 0, 0)}, nil
+			return inst.size, []uint16{getEncoding(inst.opc, cond, reg, 0, 0)}, nil
 		case IMM:
 			// push
 			imm, _ := getImm(line.fields[1])
-			return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, 0), imm}, nil
+			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
 		case DIR:
 			// error
 			return 0, []uint16{0}, getError("invalid instruction", line)
@@ -69,7 +69,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid label", line)
 			}
-			return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, 0), add}, nil
+			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), add}, nil
 		default:
 			return 0, []uint16{0}, getError("invalid 1st operand", line)
 		}
@@ -84,21 +84,21 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case REG:
 				sr1, _ := getReg(line.fields[1])
 				sr2, _ := getReg(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, sr2, sr2)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, sr2)}, nil
 			case RSP:
 				sr1, _ := getReg(line.fields[1])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, 0, 0)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0)}, nil
 			case IMM:
 				// error
 				return 0, []uint16{0}, getError("invalid instruction", line)
 			case DIR:
 				sr1, _ := getReg(line.fields[1])
 				dir, _ := getDir(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, 0, 0), dir}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0), dir}, nil
 			case IND:
 				sr1, _ := getReg(line.fields[1])
 				dst, _ := getInd(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, dst, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, dst, dst)}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -106,7 +106,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			switch inst.ops[1] {
 			case REG:
 				sr2, _ := getReg(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, 0, sr2, sr2)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, sr2, sr2)}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -115,10 +115,10 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case REG:
 				imm, _ := getImm(line.fields[1])
 				dst, _ := getReg(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, dst), imm}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst), imm}, nil
 			case RSP:
 				imm, _ := getImm(line.fields[1])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, 0), imm}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -127,7 +127,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case REG:
 				dir, _ := getDir(line.fields[1])
 				dst, _ := getReg(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, 0, 0, dst), dir}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst), dir}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -136,7 +136,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case REG:
 				sr1, _ := getInd(line.fields[1])
 				dst, _ := getReg(line.fields[2])
-				return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, 0, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst)}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -157,7 +157,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					sr1, _ := getReg(line.fields[1])
 					sr2, _ := getReg(line.fields[2])
 					dst, _ := getReg(line.fields[3])
-					return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, sr2, dst)}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, dst)}, nil
 				default:
 					return 0, []uint16{0}, getError("invalid 3rd operand", line)
 				}
@@ -167,7 +167,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					sr1, _ := getReg(line.fields[1])
 					imm, _ := getImm(line.fields[2])
 					dst, _ := getReg(line.fields[3])
-					return inst.size, []uint16{getEncoding(inst.opc, flag, sr1, 0, dst), imm}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst), imm}, nil
 				default:
 					return 0, []uint16{0}, getError("invalid 3rd operand", line)
 				}
@@ -182,7 +182,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					imm, _ := getImm(line.fields[1])
 					sr2, _ := getReg(line.fields[2])
 					dst, _ := getReg(line.fields[3])
-					return inst.size, []uint16{getEncoding(inst.opc, flag, 0, sr2, dst), imm}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, 0, sr2, dst), imm}, nil
 				default:
 					return 0, []uint16{0}, getError("invalid 3rd operand", line)
 				}

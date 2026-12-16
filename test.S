@@ -12,18 +12,18 @@ start:
     pop %r3
     pop %r3 |zf
 
-    mov %r0,%r1
-    mov %r1,%r0             # nop
-    mov $256,%r2
-    mov $0x1000,%r2
-    mov (256),%r3
-    mov (0x1000),%r3
-    mov (%r1),%r3
+    cpy %r0,%r1
+    cpy %r1,%r0             # nop
+    cpy $256,%r2
+    cpy $0x1000,%r2
+    cpy (256),%r3
+    cpy (0x1000),%r3
+    cpy (%r1),%r3
 
-    mov %sp,%r1
-    mov %r2,%sp
-    mov $256,%sp
-    mov $0x1000,%sp
+    cpy %sp,%r1
+    cpy %r2,%sp
+    cpy $256,%sp
+    cpy $0x1000,%sp
 
     jmp end |eq
     jmp end |ne

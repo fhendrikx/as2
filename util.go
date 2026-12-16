@@ -96,19 +96,19 @@ func isDest(str string) bool {
 	return match
 }
 
-func isFlag(str string) bool {
-	// format: &fl
+func isCond(str string) bool {
+	// format: &cd
 	if str[0] != '|' {
 		return false
 	}
 
-	_, ok := flagTab[str]
+	_, ok := condTab[str]
 
 	return ok
 }
 
 func getFlag(str string) (uint16, error) {
-	reg, ok := flagTab[str]
+	reg, ok := condTab[str]
 
 	if ok {
 		return reg, nil

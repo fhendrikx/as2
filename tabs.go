@@ -2,9 +2,9 @@ package main
 
 // this file defines the flags, registers and instruction definitions
 
-// flag table
+// cond table
 
-var flagTab = map[string]uint16{
+var condTab = map[string]uint16{
 	"|eq": 8,
 	"|ne": 9,
 	// unsigned
@@ -68,7 +68,7 @@ var instTab = map[string][]instType{
 		{size: 1, opc: 0x00},
 	},
 
-	"mov": {
+	"cpy": {
 		{size: 1, opc: 0x01, ops: []operType{REG, REG}},
 		{size: 1, opc: 0x02, ops: []operType{REG, RSP}},
 		{size: 1, opc: 0x03, ops: []operType{RSP, REG}},
