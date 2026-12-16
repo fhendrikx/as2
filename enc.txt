@@ -6,7 +6,7 @@ Each instruction is encoded in the following way:
         -------- --------
 Bit     FEDCBA98 76543210
         -------- --------
-Meaning IIIIIICC CCSS22DD
+Meaning IIIIIICC CCS1S2DD
         -------- --------
 
 
@@ -30,7 +30,7 @@ Meaning IIIIIICC CCSS22DD
 0F - &pos
 
 
-## SS, 22 and DD
+## S1, S2 and DD
 
 These are all 2 bit register fields.
 
@@ -39,6 +39,8 @@ These are all 2 bit register fields.
 10 - %r2
 11 - %r3
 
-Please note that the SP register is special and is implied
-by the instruction, not by the register fields.
+Please note that:
+- the SP register is special and is implied by the instruction (not by the
+  register fields).
+- the SET and CLR instructions use both S1 and S2 to encode the flags.
 
