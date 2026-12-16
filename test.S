@@ -1,76 +1,87 @@
-# a stage1 file
+# a test file
 start:
-    jmp start
-    jmp stage1
-    jmp stage2
-    jmp end
+    push %r0
+    push %r1
+    push %r2
+    push %r3
+    push $256
+    push $0x1000
 
-    jc start
-    jc stage1
-    jc stage2
-    jc end
+    pop %r1
+    pop %r2
+    pop %r3
+    pop %r3 |zf
 
-    jz start
-    jz stage1
-    jz stage2
-    jz end
+    mov %r0,%r1
+    mov %r1,%r0             # nop
+    mov $256,%r2
+    mov $0x1000,%r2
+    mov (256),%r3
+    mov (0x1000),%r3
+    mov (%r1),%r3
 
-stage1:
-    add %ax
-    add %bx
-    add %cx
-    add %dx
+    mov %sp,%r1
+    mov %r2,%sp
+    mov $256,%sp
+    mov $0x1000,%sp
 
-    shl %ax
-    shl %bx
-    shl %cx
-    shl %dx
+    jmp end |eq
+    jmp end |ne
 
-    shr %ax
-    shr %bx
-    shr %cx
-    shr %dx
+    jmp end |cf
+    jmp end |nc
+    jmp end |zf
+    jmp end |nz
 
-    and %ax
-    and %bx
-    and %cx
-    and %dx
+    call test
+test:
+    ret
 
-    or  %ax
-    or  %bx
-    or  %cx
-    or  %dx
+    inc %r1
+    inc %r1,%r2
+    inc %r1,%r2 |zf
 
-    xor %ax
-    xor %bx
-    xor %cx
-    xor %dx
+    dec %r1
+    dec %r1,%r2
+    dec %r1,%r2 |cf
+    dec %r1,%r2 |zf
 
-    push %ax
-    push %bx
-    push %cx
-    push %dx
+    add %r1,%r2
+    add %r1,%r2,%r2
+    add %r1,%r2,%r3
+    add %r1,%r2,%r3 |zf
+    add $256,%r2,%r3
+    add $0x1000,%r2,%r3
+    add $256,%r2,%r3 |cf
+    add $0x1000,%r2,%r3 |cf
+    add %r1,$0x1000,%r3
+    add %r1,$0x1000,%r3 |cf
+    add %r1,%r2,%r0         # only flags modified
 
-    pop %ax
-    pop %bx
-    pop %cx
-    pop %dx
+    sub %r1,%r2
+    sub %r1,%r2,%r2
+    sub %r1,%r2,%r3
+    sub %r1,%r2,%r3 |zf
+    sub $256,%r2,%r3
+    sub $0x1000,%r2,%r3
+    sub $256,%r2,%r3 |cf
+    sub $0x1000,%r2,%r3 |cf
+    sub %r1,$0x1000,%r3
+    sub %r1,$0x1000,%r3 |cf
+    sub %r1,%r2,%r0         # only flags modified
 
-stage2:
-    cmp %ax,%bx
-    cmp %bx,%cx
-    cmp %cx,%dx
+    and %r1,%r2
+    and %r1,%r2,%r2
+    and %r1,%r2,%r3
+    and %r1,%r2,%r3 |zf
+    and %r1,%r2,%r0         # only flags modified
 
-    mov %ax,%bx
-    mov %bx,%cx
-    mov %cx,%dx
-
-    mov 0x00, %ax
-    mov 0x80, %bx
-    mov 0xf0, %cx
-    mov 0xff, %dx
+    or %r1,%r2
+    or %r1,%r2,%r2
+    or %r1,%r2,%r3
+    or %r1,%r2,%r3 |zf
+    or %r1,%r2,%r0          # only flags modified
 
 end:
-    nop
-    jmp 0xffff
+    halt
 

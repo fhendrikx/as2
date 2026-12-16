@@ -10,7 +10,7 @@ import (
 func Load(name string) (asmType, error) {
 	asm := asmType{}
 
-	// open
+	// open file
 
 	file, err := os.Open(name)
 	if err != nil {
@@ -18,6 +18,7 @@ func Load(name string) (asmType, error) {
 	}
 
 	read := bufio.NewReader(file)
+	cntr := 1
 
 	for {
 		line, err := read.ReadString('\n')
@@ -31,18 +32,22 @@ func Load(name string) (asmType, error) {
 			return nil, err
 		}
 
+		// trim line and lower case
+
+		line, _, _ = strings.Cut(line, "#")
 		line = strings.TrimSpace(line)
 		line = strings.ToLower(line)
 
 		// ignore empty lines
 
 		if len(line) > 0 {
-			// ... or lines with comments
-
-			if line[0] != '#' {
-				asm = append(asm, line)
-			}
+			asm = append(asm, asmLine{
+				line: cntr,
+				text: line,
+			})
 		}
+
+		cntr++
 	}
 
 	return asm, nil

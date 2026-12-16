@@ -1,0 +1,44 @@
+
+Instruction Encoding
+
+Each instruction is encoded in the following way:
+
+        -------- --------
+Bit     FEDCBA98 76543210
+        -------- --------
+Meaning IIIIIICC CCSS22DD
+        -------- --------
+
+
+## IIIIII
+
+6 bits that encodes instructions 00 through to 3F.
+
+
+## CCCC
+
+4 bits that encodes the condition.
+
+00 - NONE
+08 - &zf
+09 - &nz
+0A - &cf
+0B - &nc
+0C - &of
+0D - &no
+0E - &neg
+0F - &pos
+
+
+## SS, 22 and DD
+
+These are all 2 bit register fields.
+
+00 - %r0
+01 - %r1
+10 - %r2
+11 - %r3
+
+Please note that the SP register is special and is implied
+by the instruction, not by the register fields.
+

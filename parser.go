@@ -2,11 +2,12 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 )
 
-func parseCode(fields []string) ([]instType, error) {
-	code, ok := instTypeTab[fields[0]]
+func parseCode(line *asmLine) ([]instType, error) {
+	code, ok := instTab[line.fields[0]]
 
 	if ok {
 		return code, nil
@@ -15,78 +16,74 @@ func parseCode(fields []string) ([]instType, error) {
 	return []instType{}, errors.New("unable to get instruction")
 }
 
-func parseOperands(fields []string) ([]operType, error) {
+func parseOper(line *asmLine) ([]operType, error) {
 	var oper []operType
 
-	if len(fields) > 1 {
-		var op1 operType
+	// check operands
 
-		if isReg(fields[1]) {
-			// register
+	for i := range line.fields {
 
-			op1 = Reg
-		} else if isImm08(fields[1]) {
-			// 08bit imm
-
-			op1 = Imm08
-		} else if isImm16(fields[1]) {
-			// 16bit imm
-
-			op1 = Imm16
-		} else {
-			// label
-
-			op1 = Label
+		// skip instruction
+		if i == 0 {
+			continue
 		}
 
-		oper = append(oper, op1)
-
-		if len(fields) > 2 {
-			var op2 operType
-
-			if isReg(fields[2]) {
-				// register
-
-				op2 = Reg
-			} else if isImm08(fields[2]) {
-				// 08bit imm
-
-				op2 = Imm08
-			} else if isImm16(fields[2]) {
-				// 16bit imm
-
-				op2 = Imm16
-			} else {
-				// label
-
-				op2 = Label
-			}
-
-			oper = append(oper, op2)
+		if isReg(line.fields[i]) {
+			oper = append(oper, REG)
+		} else if isRSP(line.fields[i]) {
+			oper = append(oper, RSP)
+		} else if isImm(line.fields[i]) {
+			oper = append(oper, IMM)
+		} else if isDir(line.fields[i]) {
+			oper = append(oper, DIR)
+		} else if isInd(line.fields[i]) {
+			oper = append(oper, IND)
+		} else if isFlag(line.fields[i]) {
+			// no-op
+			// flags are ignored when compiling operands
+		} else if isLabel(line.fields[i]) {
+			oper = append(oper, LBL)
+		} else if isDest(line.fields[i]) {
+			oper = append(oper, LBL)
 		}
-
-		return oper, nil
 	}
 
-	return []operType{}, nil
+	return oper, nil
 }
 
-func parseFields(fields []string) (instType, error) {
+func parseFlag(line *asmLine) (uint16, error) {
+	var cond uint16 = 0
+
+	for i := range line.fields {
+		if isFlag(line.fields[i]) {
+			flag, err := getFlag(line.fields[i])
+			if err != nil {
+				return 0, err
+			}
+
+			cond |= flag
+		}
+	}
+
+	return cond, nil
+}
+
+func parseInst(line *asmLine) (instType, error) {
 	// parse code
 
-	code, err := parseCode(fields)
+	code, err := parseCode(line)
 	if err != nil {
 		return instType{}, err
 	}
 
 	// parse operands
 
-	oper, err := parseOperands(fields)
+	oper, err := parseOper(line)
 	if err != nil {
 		return instType{}, err
 	}
 
-	// match operands (looking at the code list)
+	// match instructions and operands
 
 	for i := range len(code) {
 		// did we find an operands match?
@@ -96,5 +93,5 @@ func parseFields(fields []string) (instType, error) {
 		}
 	}
 
-	return instType{}, errors.New("unable to parse instruction fields")
+	return instType{}, fmt.Errorf("unable to parse line: %s", line.text)
 }

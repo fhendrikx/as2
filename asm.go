@@ -5,13 +5,17 @@ import (
 	"strings"
 )
 
-type (
-	asmType []string
-)
+type asmLine struct {
+	line   int
+	text   string
+	fields []string
+}
+
+type asmType []asmLine
 
 func (a *asmType) Dump() {
 	for i := range *a {
-		fmt.Printf("%04d %s\n", i, (*a)[i])
+		fmt.Printf("%04d %s\n", i, (*a)[i].text)
 	}
 }
 
@@ -22,31 +26,33 @@ func (a *asmType) Count() int {
 func (a *asmType) Symbols() (symType, error) {
 	sym := symType{}
 
-	ip := 0
+	var ip uint16 = 0
 
-	for _, asm := range *a {
-		if isLabel(asm) {
+	for i := range *a {
+		line := &(*a)[i]
+
+		if isLabel(line.text) {
 			// label
 
-			label := strings.TrimSuffix(asm, ":")
+			label := strings.TrimSuffix(line.text, ":")
 
 			sym[label] = ip
 		} else {
 			// instruction fields
 
-			fields := strings.FieldsFunc(asm, func(r rune) bool {
+			line.fields = strings.FieldsFunc(line.text, func(r rune) bool {
 				return r == ',' || r == ' '
 			})
 
 			// sanity check
 
-			if !isInst(fields[0]) {
-				return nil, fmt.Errorf("invalid instruction: %s\n", fields[0])
+			if !isInst(line.fields[0]) {
+				return nil, fmt.Errorf("invalid instruction: %s", line.fields[0])
 			}
 
 			// get byte size
 
-			bsz, err := getInstSize(fields)
+			bsz, err := getSize(line)
 			if err != nil {
 				return nil, err
 			}
@@ -63,28 +69,26 @@ func (a *asmType) Symbols() (symType, error) {
 func (a *asmType) Assemble(sym symType) (binType, error) {
 	bin := binType{}
 
-	ip := 0
+	var ip uint16 = 0
 
-	for _, asm := range *a {
-		if isLabel(asm) {
-			// label
+	for i := range *a {
+		line := &(*a)[i]
 
-			// no-op
-		} else {
-			// instruction fields
+		if !isLabel(line.text) {
+			// split instruction fields
 
-			fields := strings.FieldsFunc(asm, func(r rune) bool {
+			line.fields = strings.FieldsFunc(line.text, func(r rune) bool {
 				return r == ',' || r == ' '
 			})
 
 			// get encoding
 
-			bsz, enc, err := getInstEncoding(fields, ip, sym)
+			bsz, enc, err := getBinary(line, sym)
 			if err != nil {
 				return binType{}, err
 			}
 
-			inst := binInst{ip: ip, bin: enc, asm: asm}
+			inst := binInst{ip: ip, bin: enc, asm: line.text}
 
 			bin = append(bin, inst)
 

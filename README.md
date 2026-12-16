@@ -13,9 +13,9 @@ _____/\\\\\\\\\________/\\\\\\\\\\\______/\\\\\\\\\_____
         _\///________\///____\///////////_____\///////////////__
 ```
 
-An assembler for a hypothetical 8-bit instruction set.
+An assembler for a 16-bit instruction set.
 
-Please see [instruction set](8bit.txt) for more information about the instruction set.
+Please see [encoding](enc.txt) for more information about the instruction set.
 
 
 # Building
@@ -34,7 +34,13 @@ To compile a file called test.S, simply invoke:
 
     as2 test.S
 
-This will compile into a file called test.bin.
+This will compile test.S and generate test.bin
 
-If you want to see the listing details, include the flag -l.
+    as2 test.S --lst
+
+This will compile test.S and generate test.bin and test.lst
+
+    as2 test.S --lst --sym
+
+This will compile test.S and generate test.bin, test.lst and test.sym
 

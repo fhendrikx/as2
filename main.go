@@ -15,6 +15,7 @@ var (
 	symCount int
 	symFlag  bool
 	lstFlag  bool
+	bigFlag  bool
 	binCount int
 )
 
@@ -30,11 +31,12 @@ func main() {
 		},
 	}
 
-	rootCmd.Flags().BoolVarP(&symFlag, "symFlag", "s", false, "Show symbols")
-	rootCmd.Flags().BoolVarP(&lstFlag, "lstFlag", "l", false, "Generate listing")
+	rootCmd.Flags().BoolVarP(&bigFlag, "big", "b", false, "BigEndian Code")
+	rootCmd.Flags().BoolVarP(&lstFlag, "lst", "l", false, "Save Listing")
+	rootCmd.Flags().BoolVarP(&symFlag, "sym", "s", false, "Save Symbols")
 
 	if err := rootCmd.Execute(); err != nil {
-		os.Exit(1)
+		os.Exit(0x01)
 	}
 
 	// load file
@@ -42,24 +44,27 @@ func main() {
 	asm, err := Load(filename)
 	if err != nil {
 		fmt.Printf("error: %s\n", err)
-		os.Exit(2)
+		os.Exit(0x02)
 	}
 
-	basename := strings.TrimSuffix(filename, filepath.Ext(filename))
 	asmCount = asm.Count()
+	basename := strings.TrimSuffix(filename, filepath.Ext(filename))
 
-	// symFlag
+	// output - sym
 
 	sym, err := asm.Symbols()
 	if err != nil {
 		fmt.Printf("error: %s\n", err)
-		os.Exit(3)
+		os.Exit(0x03)
 	}
 
 	symCount = sym.Count()
 
 	if symFlag {
-		sym.Dump()
+		if err := sym.Listing(basename + ".sym"); err != nil {
+			fmt.Printf("error: %s\n", err)
+			os.Exit(0x04)
+		}
 	}
 
 	// assemble
@@ -67,28 +72,28 @@ func main() {
 	bin, err := asm.Assemble(sym)
 	if err != nil {
 		fmt.Printf("error: %s\n", err)
-		os.Exit(4)
+		os.Exit(0x08)
 	}
 
-	// output - lstFlag
+	// output - lst
 
 	if lstFlag {
 		if err := bin.Listing(basename+".lst", sym); err != nil {
 			fmt.Printf("error: %s\n", err)
-			os.Exit(5)
+			os.Exit(0x0E)
 		}
 	}
 
 	// output - binary
 
-	if err := bin.Save(basename + ".bin"); err != nil {
+	if err := bin.Save(basename+".bin", bigFlag); err != nil {
 		fmt.Printf("error: %s\n", err)
-		os.Exit(6)
+		os.Exit(0x0F)
 	}
 
 	binCount = bin.Count()
 
-	fmt.Printf("%06d instructions\n", asmCount)
-	fmt.Printf("%06d symbols\n", symCount)
-	fmt.Printf("%06d bytes\n", binCount)
+	fmt.Printf("%05d instructions\n", asmCount)
+	fmt.Printf("%05d symbols\n", symCount)
+	fmt.Printf("%05d words\n", binCount)
 }
