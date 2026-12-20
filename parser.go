@@ -7,7 +7,7 @@ import (
 )
 
 func parseCode(line *asmLine) ([]instType, error) {
-	code, ok := instTab[line.fields[0]]
+	code, ok := instTab[line.list[0]]
 
 	if ok {
 		return code, nil
@@ -21,32 +21,30 @@ func parseOper(line *asmLine) ([]operType, error) {
 
 	// check operands
 
-	for i := range line.fields {
+	for i := range line.list {
 
 		// skip instruction
 		if i == 0 {
 			continue
 		}
 
-		if isReg(line.fields[i]) {
-			oper = append(oper, REG)
-		} else if isRSP(line.fields[i]) {
-			oper = append(oper, RSP)
-		} else if isFlag(line.fields[i]) {
-			oper = append(oper, FLG)
-		} else if isImm(line.fields[i]) {
-			oper = append(oper, IMM)
-		} else if isDir(line.fields[i]) {
-			oper = append(oper, DIR)
-		} else if isInd(line.fields[i]) {
-			oper = append(oper, IND)
-		} else if isCond(line.fields[i]) {
+		if isReg(line.list[i]) {
+			oper = append(oper, opREG)
+		} else if isopRSP(line.list[i]) {
+			oper = append(oper, opRSP)
+		} else if isFlag(line.list[i]) {
+			oper = append(oper, opFLG)
+		} else if isImm(line.list[i]) {
+			oper = append(oper, opIMM)
+		} else if isDir(line.list[i]) {
+			oper = append(oper, opDIR)
+		} else if isInd(line.list[i]) {
+			oper = append(oper, opIND)
+		} else if isCond(line.list[i]) {
 			// no-op
 			// conditions are ignored when compiling operands
-		} else if isLabel(line.fields[i]) {
-			oper = append(oper, LBL)
-		} else if isDest(line.fields[i]) {
-			oper = append(oper, LBL)
+		} else if isLabel(line.list[i]) {
+			oper = append(oper, opLBL)
 		}
 	}
 
@@ -56,9 +54,9 @@ func parseOper(line *asmLine) ([]operType, error) {
 func parseCond(line *asmLine) (uint16, error) {
 	var cond uint16 = 0
 
-	for i := range line.fields {
-		if isCond(line.fields[i]) {
-			flag, err := getCond(line.fields[i])
+	for i := range line.list {
+		if isCond(line.list[i]) {
+			flag, err := getCond(line.list[i])
 			if err != nil {
 				return 0, err
 			}

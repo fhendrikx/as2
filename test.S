@@ -1,4 +1,5 @@
 # a test file
+
 start:
     push %r0
     push %r1
@@ -38,11 +39,30 @@ start:
     jmp end |ne
 
     jmp end |cf
+    jmp end |!cf
     jmp end |nc
+    jmp end |!nc
     jmp end |zf
+    jmp end |!zf
     jmp end |nz
+    jmp end |!nz
 
     call test
+
+.align 0x20
+
+    .dw test1
+
+.align 0x10
+
+    .dw test2
+
+.align 8
+
+    .dw test3
+
+.fill 0x10 0x1111
+
 test:
     ret
 
@@ -93,4 +113,7 @@ test:
 
 end:
     halt
+
+.fill 0x10 0xffff
+.fill 0x10 0xaaaa
 

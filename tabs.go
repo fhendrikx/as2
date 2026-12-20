@@ -17,27 +17,27 @@ var condTab = map[string]uint16{
 	"|eq": 8,
 	"|ne": 9,
 	// unsigned
-	"|a":  2,
-	"|b":  10,
-	"|ae": 11,
-	"|be": 3,
+	"|ugt": 2,
+	"|ult": 10,
+	"|uge": 11,
+	"|ule": 3,
 	// signed
 	"|gt": 4,
 	"|lt": 5,
 	"|ge": 6,
 	"|le": 7,
 	// zero
-	"|zf": 8,
-	"|nz": 9,
+	"|zf":  8,
+	"|!zf": 9,
 	// carry
-	"|cf": 10,
-	"|nc": 11,
+	"|cf":  10,
+	"|!cf": 11,
 	// overflow
-	"|of": 12,
-	"|no": 13,
+	"|of":  12,
+	"|!of": 13,
 	// pos/neg
-	"|neg": 14,
-	"|pos": 15,
+	"|neg":  14,
+	"|!neg": 15,
 }
 
 // register table
@@ -54,15 +54,15 @@ var regsTab = map[string]uint16{
 type operType uint16
 
 const (
-	None operType = iota
-	REG           // register
-	RSP           // register SP
-	FLG           // flag
-	IMM           // immediate
-	DIR           // direct
-	IND           // indirect
-	CND           // condition
-	LBL           // label
+	None  operType = iota
+	opREG          // register
+	opRSP          // register SP
+	opFLG          // flag
+	opIMM          // immediate
+	opDIR          // direct
+	opIND          // indirect
+	opCND          // condition
+	opLBL          // label
 )
 
 type instType struct {
@@ -79,82 +79,82 @@ var instTab = map[string][]instType{
 	},
 
 	"cpy": {
-		{size: 1, opc: 0x01, ops: []operType{REG, REG}},
-		{size: 1, opc: 0x02, ops: []operType{REG, RSP}},
-		{size: 1, opc: 0x03, ops: []operType{RSP, REG}},
+		{size: 1, opc: 0x01, ops: []operType{opREG, opREG}},
+		{size: 1, opc: 0x02, ops: []operType{opREG, opRSP}},
+		{size: 1, opc: 0x03, ops: []operType{opRSP, opREG}},
 
-		{size: 2, opc: 0x04, ops: []operType{IMM, REG}},
-		{size: 2, opc: 0x05, ops: []operType{IMM, RSP}},
+		{size: 2, opc: 0x04, ops: []operType{opIMM, opREG}},
+		{size: 2, opc: 0x05, ops: []operType{opIMM, opRSP}},
 
-		{size: 2, opc: 0x06, ops: []operType{DIR, REG}},
-		{size: 2, opc: 0x07, ops: []operType{REG, DIR}},
+		{size: 2, opc: 0x06, ops: []operType{opDIR, opREG}},
+		{size: 2, opc: 0x07, ops: []operType{opREG, opDIR}},
 
-		{size: 1, opc: 0x08, ops: []operType{IND, REG}},
-		{size: 1, opc: 0x09, ops: []operType{REG, IND}},
+		{size: 1, opc: 0x08, ops: []operType{opIND, opREG}},
+		{size: 1, opc: 0x09, ops: []operType{opREG, opIND}},
 	},
 
 	"set": {
-		{size: 1, opc: 0x0A, ops: []operType{FLG}},
+		{size: 1, opc: 0x0A, ops: []operType{opFLG}},
 	},
 	"clr": {
-		{size: 1, opc: 0x0B, ops: []operType{FLG}},
+		{size: 1, opc: 0x0B, ops: []operType{opFLG}},
 	},
 
 	"jmp": {
-		{size: 2, opc: 0x0D, ops: []operType{LBL}},
+		{size: 2, opc: 0x0D, ops: []operType{opLBL}},
 	},
 	"call": {
-		{size: 2, opc: 0x0E, ops: []operType{LBL}},
+		{size: 2, opc: 0x0E, ops: []operType{opLBL}},
 	},
 	"ret": {
 		{size: 1, opc: 0x0F},
 	},
 
 	"push": {
-		{size: 1, opc: 0x10, ops: []operType{REG}},
-		{size: 2, opc: 0x11, ops: []operType{IMM}},
+		{size: 1, opc: 0x10, ops: []operType{opREG}},
+		{size: 2, opc: 0x11, ops: []operType{opIMM}},
 	},
 	"pop": {
-		{size: 1, opc: 0x12, ops: []operType{REG}},
+		{size: 1, opc: 0x12, ops: []operType{opREG}},
 	},
 
 	"inc": {
-		{size: 1, opc: 0x20, ops: []operType{REG}},
-		{size: 1, opc: 0x20, ops: []operType{REG, REG}},
+		{size: 1, opc: 0x20, ops: []operType{opREG}},
+		{size: 1, opc: 0x20, ops: []operType{opREG, opREG}},
 	},
 	"dec": {
-		{size: 1, opc: 0x21, ops: []operType{REG}},
-		{size: 1, opc: 0x21, ops: []operType{REG, REG}},
+		{size: 1, opc: 0x21, ops: []operType{opREG}},
+		{size: 1, opc: 0x21, ops: []operType{opREG, opREG}},
 	},
 
 	"add": {
-		{size: 1, opc: 0x22, ops: []operType{REG, REG}},
-		{size: 1, opc: 0x22, ops: []operType{REG, REG, REG}},
-		{size: 2, opc: 0x23, ops: []operType{REG, IMM, REG}},
-		{size: 2, opc: 0x24, ops: []operType{IMM, REG}},
-		{size: 2, opc: 0x24, ops: []operType{IMM, REG, REG}},
+		{size: 1, opc: 0x22, ops: []operType{opREG, opREG}},
+		{size: 1, opc: 0x22, ops: []operType{opREG, opREG, opREG}},
+		{size: 2, opc: 0x23, ops: []operType{opREG, opIMM, opREG}},
+		{size: 2, opc: 0x24, ops: []operType{opIMM, opREG}},
+		{size: 2, opc: 0x24, ops: []operType{opIMM, opREG, opREG}},
 	},
 	"sub": {
-		{size: 1, opc: 0x24, ops: []operType{REG, REG}},
-		{size: 1, opc: 0x24, ops: []operType{REG, REG, REG}},
-		{size: 1, opc: 0x25, ops: []operType{REG, IMM, REG}},
-		{size: 2, opc: 0x26, ops: []operType{IMM, REG}},
-		{size: 2, opc: 0x26, ops: []operType{IMM, REG, REG}},
+		{size: 1, opc: 0x24, ops: []operType{opREG, opREG}},
+		{size: 1, opc: 0x24, ops: []operType{opREG, opREG, opREG}},
+		{size: 1, opc: 0x25, ops: []operType{opREG, opIMM, opREG}},
+		{size: 2, opc: 0x26, ops: []operType{opIMM, opREG}},
+		{size: 2, opc: 0x26, ops: []operType{opIMM, opREG, opREG}},
 	},
 
 	"and": {
-		{size: 1, opc: 0x30, ops: []operType{REG, REG}},
-		{size: 1, opc: 0x30, ops: []operType{REG, REG, REG}},
-		{size: 1, opc: 0x31, ops: []operType{REG, IMM, REG}},
-		{size: 2, opc: 0x32, ops: []operType{IMM, REG}},
-		{size: 2, opc: 0x32, ops: []operType{IMM, REG, REG}},
+		{size: 1, opc: 0x30, ops: []operType{opREG, opREG}},
+		{size: 1, opc: 0x30, ops: []operType{opREG, opREG, opREG}},
+		{size: 1, opc: 0x31, ops: []operType{opREG, opIMM, opREG}},
+		{size: 2, opc: 0x32, ops: []operType{opIMM, opREG}},
+		{size: 2, opc: 0x32, ops: []operType{opIMM, opREG, opREG}},
 	},
 	"or": {
-		{size: 1, opc: 0x33, ops: []operType{REG, REG}},
-		{size: 1, opc: 0x33, ops: []operType{REG, REG, REG}},
-		{size: 1, opc: 0x34, ops: []operType{REG, IMM, REG}},
-		{size: 2, opc: 0x35, ops: []operType{IMM, REG}},
-		{size: 2, opc: 0x35, ops: []operType{IMM, REG, REG}},
+		{size: 1, opc: 0x33, ops: []operType{opREG, opREG}},
+		{size: 1, opc: 0x33, ops: []operType{opREG, opREG, opREG}},
+		{size: 1, opc: 0x34, ops: []operType{opREG, opIMM, opREG}},
+		{size: 2, opc: 0x35, ops: []operType{opIMM, opREG}},
+		{size: 2, opc: 0x35, ops: []operType{opIMM, opREG, opREG}},
 	},
 
 	"halt": {

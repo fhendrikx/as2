@@ -49,39 +49,39 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		//
 
 		switch inst.ops[0] {
-		case REG:
+		case opREG:
 			// push, pop, inc, dec
-			sr1, err := getReg(line.fields[1])
+			sr1, err := getReg(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid register", line)
 			}
 			return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0)}, nil
-		case RSP:
+		case opRSP:
 			// error
 			return 0, []uint16{0}, getError("invalid instruction", line)
-		case FLG:
+		case opFLG:
 			// set, clr
-			flg, err := getFlag(line.fields[1])
+			flg, err := getFlag(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid flag", line)
 			}
 			return inst.size, []uint16{getEncoding(inst.opc, cond, (flg&12)>>2, (flg & 3), 0)}, nil
-		case IMM:
+		case opIMM:
 			// push
-			imm, err := getImm(line.fields[1])
+			imm, err := getImm(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid immediate", line)
 			}
 			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
-		case DIR:
+		case opDIR:
 			// error
 			return 0, []uint16{0}, getError("invalid instruction", line)
-		case IND:
+		case opIND:
 			// error
 			return 0, []uint16{0}, getError("invalid instruction", line)
-		case LBL:
+		case opLBL:
 			// jmp, call
-			lbl, err := sym.Find(line.fields[1])
+			lbl, err := sym.FindSymbol(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid label", line)
 			}
@@ -95,47 +95,47 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		//
 
 		switch inst.ops[0] {
-		case REG:
+		case opREG:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				// cpy, add, sub
-				sr1, err := getReg(line.fields[1])
+				sr1, err := getReg(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				sr2, err := getReg(line.fields[2])
+				sr2, err := getReg(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, sr2)}, nil
-			case RSP:
+			case opRSP:
 				// cpy
-				sr1, err := getReg(line.fields[1])
+				sr1, err := getReg(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0)}, nil
-			case IMM:
+			case opIMM:
 				// error
 				return 0, []uint16{0}, getError("invalid instruction", line)
-			case DIR:
+			case opDIR:
 				// cpy
-				sr1, err := getReg(line.fields[1])
+				sr1, err := getReg(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				dir, err := getDir(line.fields[2])
+				dir, err := getDir(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid direct", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0), dir}, nil
-			case IND:
+			case opIND:
 				// cpy
-				sr1, err := getReg(line.fields[1])
+				sr1, err := getReg(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				dst, err := getInd(line.fields[2])
+				dst, err := getInd(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
@@ -143,11 +143,11 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
-		case RSP:
+		case opRSP:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				// cpy
-				sr2, err := getReg(line.fields[2])
+				sr2, err := getReg(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
@@ -155,22 +155,22 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
-		case IMM:
+		case opIMM:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				// cpy
-				imm, err := getImm(line.fields[1])
+				imm, err := getImm(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid immediate", line)
 				}
-				dst, err := getReg(line.fields[2])
+				dst, err := getReg(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst), imm}, nil
-			case RSP:
+			case opRSP:
 				// cpy
-				imm, err := getImm(line.fields[1])
+				imm, err := getImm(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid immediate", line)
 				}
@@ -178,15 +178,15 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
-		case DIR:
+		case opDIR:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				// cpy
-				dir, err := getDir(line.fields[1])
+				dir, err := getDir(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid direct", line)
 				}
-				dst, err := getReg(line.fields[2])
+				dst, err := getReg(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
@@ -194,15 +194,15 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
-		case IND:
+		case opIND:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				// cpy
-				sr1, err := getInd(line.fields[1])
+				sr1, err := getInd(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
-				dst, err := getReg(line.fields[2])
+				dst, err := getReg(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
@@ -219,21 +219,21 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		//
 
 		switch inst.ops[0] {
-		case REG:
+		case opREG:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				switch inst.ops[2] {
-				case REG:
+				case opREG:
 					// add, sub
-					sr1, err := getReg(line.fields[1])
+					sr1, err := getReg(line.list[1])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
-					sr2, err := getReg(line.fields[2])
+					sr2, err := getReg(line.list[2])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
-					dst, err := getReg(line.fields[3])
+					dst, err := getReg(line.list[3])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
@@ -241,19 +241,19 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				default:
 					return 0, []uint16{0}, getError("invalid 3rd operand", line)
 				}
-			case IMM:
+			case opIMM:
 				switch inst.ops[2] {
-				case REG:
+				case opREG:
 					// add, sub
-					sr1, err := getReg(line.fields[1])
+					sr1, err := getReg(line.list[1])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
-					imm, err := getImm(line.fields[2])
+					imm, err := getImm(line.list[2])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid immediate", line)
 					}
-					dst, err := getReg(line.fields[3])
+					dst, err := getReg(line.list[3])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
@@ -264,21 +264,21 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
-		case IMM:
+		case opIMM:
 			switch inst.ops[1] {
-			case REG:
+			case opREG:
 				switch inst.ops[2] {
-				case REG:
+				case opREG:
 					// add, sub
-					imm, err := getImm(line.fields[1])
+					imm, err := getImm(line.list[1])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid immediate", line)
 					}
-					sr2, err := getReg(line.fields[2])
+					sr2, err := getReg(line.list[2])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}
-					dst, err := getReg(line.fields[3])
+					dst, err := getReg(line.list[3])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid register", line)
 					}

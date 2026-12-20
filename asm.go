@@ -2,21 +2,24 @@ package main
 
 import (
 	"fmt"
+	"slices"
+	"strconv"
 	"strings"
 )
 
 type asmLine struct {
-	line   int
-	text   string
-	fields []string
+	line int      // line count
+	text string   // line text
+	list []string // list of line fields
 }
 
 type asmType []asmLine
 
-func (a *asmType) Dump() {
-	for i := range *a {
-		fmt.Printf("%04d %s\n", i, (*a)[i].text)
+func align(ip, align uint16) uint16 {
+	if align == 0 {
+		return ip
 	}
+	return (align - (ip % align)) % align
 }
 
 func (a *asmType) Count() int {
@@ -28,26 +31,63 @@ func (a *asmType) Symbols() (symType, error) {
 
 	var ip uint16 = 0
 
+	// find all potential symbols in the code
+
 	for i := range *a {
 		line := &(*a)[i]
 
-		if isLabel(line.text) {
+		if strings.Contains(line.text, ":") {
 			// label
 
 			label := strings.TrimSuffix(line.text, ":")
 
-			sym[label] = ip
+			sym.Add(label, ip, symLBL)
+		} else if strings.Contains(line.text, ".align") {
+			// align
+
+			val := strings.TrimSpace(strings.TrimPrefix(line.text, ".align"))
+			num, err := strconv.ParseUint(val, 0, 16)
+			if err != nil {
+				return nil, err
+			}
+
+			// increment pointer
+
+			ip += align(ip, uint16(num))
+
+		} else if strings.Contains(line.text, ".dw") {
+			// define
+
+			label := strings.TrimPrefix(line.text, ".dw")
+
+			sym.Add(label, ip, symDEF)
+
+			// increment pointer
+
+			ip += 1
+
+		} else if strings.Contains(line.text, ".fill") {
+			// fill
+
+			lst := strings.Fields(strings.TrimSpace(strings.TrimPrefix(line.text, ".fill")))
+			if len(lst) != 2 {
+				return nil, fmt.Errorf(".fill expects 2 arguments")
+			}
+
+			num, err := strconv.ParseUint(lst[0], 0, 16)
+			if err != nil {
+				return nil, err
+			}
+
+			// increment pointer
+
+			ip += uint16(num)
+
 		} else {
-			// instruction fields
-
-			line.fields = strings.FieldsFunc(line.text, func(r rune) bool {
-				return r == ',' || r == ' '
-			})
-
 			// sanity check
 
-			if !isInst(line.fields[0]) {
-				return nil, fmt.Errorf("invalid instruction: %s", line.fields[0])
+			if !isIns(line.list[0]) {
+				return nil, fmt.Errorf("invalid instruction: %s", line.list[0])
 			}
 
 			// get byte size
@@ -74,13 +114,67 @@ func (a *asmType) Assemble(sym symType) (binType, error) {
 	for i := range *a {
 		line := &(*a)[i]
 
-		if !isLabel(line.text) {
-			// split instruction fields
+		if strings.Contains(line.text, ":") {
+			// no-op
+		} else if strings.Contains(line.text, ".align") {
+			// align
 
-			line.fields = strings.FieldsFunc(line.text, func(r rune) bool {
-				return r == ',' || r == ' '
-			})
+			val := strings.TrimSpace(strings.TrimPrefix(line.text, ".align"))
+			num, err := strconv.ParseUint(val, 0, 16)
+			if err != nil {
+				return nil, err
+			}
 
+			alg := align(ip, uint16(num))
+			pad := make([]uint16, alg)
+
+			ins := binInst{ip: ip, bin: pad, asm: line.text, std: false}
+			bin = append(bin, ins)
+
+			// increment pointer
+
+			ip += alg
+
+		} else if strings.Contains(line.text, ".dw") {
+			// define word
+
+			pad := make([]uint16, 1)
+
+			ins := binInst{ip: ip, bin: pad, asm: line.text, std: true}
+			bin = append(bin, ins)
+
+			// increment pointer
+
+			ip += 1
+
+		} else if strings.Contains(line.text, ".fill") {
+			// fill
+
+			lst := strings.Fields(strings.TrimSpace(strings.TrimPrefix(line.text, ".fill")))
+			if len(lst) != 2 {
+				return nil, fmt.Errorf(".fill expects 2 arguments")
+			}
+
+			num, err := strconv.ParseUint(lst[0], 0, 16)
+			if err != nil {
+				return nil, err
+			}
+
+			val, err := strconv.ParseUint(lst[1], 0, 16)
+			if err != nil {
+				return nil, err
+			}
+
+			pad := slices.Repeat([]uint16{uint16(val)}, int(uint16(num)))
+
+			ins := binInst{ip: ip, bin: pad, asm: line.text, std: false}
+			bin = append(bin, ins)
+
+			// increment pointer
+
+			ip += uint16(num)
+
+		} else {
 			// get encoding
 
 			bsz, enc, err := getBinary(line, sym)
@@ -88,9 +182,8 @@ func (a *asmType) Assemble(sym symType) (binType, error) {
 				return binType{}, err
 			}
 
-			inst := binInst{ip: ip, bin: enc, asm: line.text}
-
-			bin = append(bin, inst)
+			ins := binInst{ip: ip, bin: enc, asm: line.text, std: true}
+			bin = append(bin, ins)
 
 			// increment pointer
 

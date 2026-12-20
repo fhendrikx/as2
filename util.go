@@ -7,7 +7,7 @@ import (
 	"strings"
 )
 
-func isInst(str string) bool {
+func isIns(str string) bool {
 	// valid instructions are in the instTab
 	_, ok := instTab[str]
 
@@ -36,7 +36,7 @@ func getReg(str string) (uint16, error) {
 	return 0, errors.New("unrecognised register")
 }
 
-func isRSP(str string) bool {
+func isopRSP(str string) bool {
 	return str == "%sp"
 }
 
@@ -107,12 +107,7 @@ func getInd(str string) (uint16, error) {
 }
 
 func isLabel(str string) bool {
-	// format: label:
-	return strings.Contains(str, ":")
-}
-
-func isDest(str string) bool {
-	match, _ := regexp.MatchString("^[a-z0-9]+$", str)
+	match, _ := regexp.MatchString("^[a-z0-9_]+$", str)
 
 	return match
 }

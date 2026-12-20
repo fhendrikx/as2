@@ -12,21 +12,10 @@ type (
 		ip  uint16
 		bin []uint16
 		asm string
+		std bool
 	}
 	binType []binInst
 )
-
-func (b *binType) Dump() {
-	for i := range *b {
-		fmt.Printf("%04x - ", (*b)[i].ip)
-
-		for _, v := range (*b)[i].bin {
-			fmt.Printf("%04x ", v)
-		}
-
-		fmt.Printf("\n")
-	}
-}
 
 func (b *binType) Count() int {
 	d := 0
@@ -49,29 +38,34 @@ func (b *binType) Listing(name string, sym symType) error {
 	for i := range *b {
 		// label?
 
-		for k, v := range sym {
-			if v == (*b)[i].ip {
-				fmt.Fprintf(file, "\n%s:\n", k)
-			}
+		sym, err := sym.FindIP((*b)[i].ip, symLBL)
+		if err == nil {
+			fmt.Fprintf(file, "\n%s:\n", sym)
 		}
-
-		// address
-
-		fmt.Fprintf(file, "%04x - ", (*b)[i].ip)
 
 		// binary
 
-		c := 0
+		if (*b)[i].std {
+			// standard instruction
 
-		for _, v := range (*b)[i].bin {
-			fmt.Fprintf(file, "%04x ", v)
+			fmt.Fprintf(file, "%04x: ", (*b)[i].ip)
 
-			c += 5
+			c := 0
+
+			for _, v := range (*b)[i].bin {
+				fmt.Fprintf(file, "%04x ", v)
+
+				c += 5
+			}
+
+			// asm
+
+			fmt.Fprintf(file, "%s%s\n", strings.Repeat(" ", (20-c)), (*b)[i].asm)
+		} else {
+			// something else
+
+			fmt.Fprintf(file, "\n%s\n", (*b)[i].asm)
 		}
-
-		// asm
-
-		fmt.Fprintf(file, "%s%s\n", strings.Repeat(" ", (15-c)), (*b)[i].asm)
 	}
 
 	file.Close()

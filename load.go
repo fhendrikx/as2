@@ -38,12 +38,19 @@ func Load(name string) (asmType, error) {
 		line = strings.TrimSpace(line)
 		line = strings.ToLower(line)
 
+		// list of fields
+
+		list := strings.FieldsFunc(line, func(r rune) bool {
+			return r == ',' || r == ' '
+		})
+
 		// ignore empty lines
 
 		if len(line) > 0 {
 			asm = append(asm, asmLine{
 				line: cntr,
 				text: line,
+				list: list,
 			})
 		}
 
