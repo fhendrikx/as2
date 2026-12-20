@@ -36,7 +36,7 @@ func getReg(str string) (uint16, error) {
 	return 0, errors.New("unrecognised register")
 }
 
-func isopRSP(str string) bool {
+func isRSP(str string) bool {
 	return str == "%sp"
 }
 

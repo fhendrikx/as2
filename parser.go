@@ -30,7 +30,7 @@ func parseOper(line *asmLine) ([]operType, error) {
 
 		if isReg(line.list[i]) {
 			oper = append(oper, opREG)
-		} else if isopRSP(line.list[i]) {
+		} else if isRSP(line.list[i]) {
 			oper = append(oper, opRSP)
 		} else if isFlag(line.list[i]) {
 			oper = append(oper, opFLG)
