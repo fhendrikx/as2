@@ -2,7 +2,9 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"slices"
+	"strings"
 )
 
 func parseCode(line *asmLine) ([]instType, error) {
@@ -27,23 +29,59 @@ func parseOper(line *asmLine) ([]operType, error) {
 			continue
 		}
 
-		if isReg(line.list[i]) {
+		str := strings.TrimSpace(line.list[i])
+
+		switch {
+		case isREG(str):
 			oper = append(oper, opREG)
-		} else if isRSP(line.list[i]) {
+
+		case isRSP(str):
 			oper = append(oper, opRSP)
-		} else if isFlag(line.list[i]) {
+
+		case isFLG(str):
+			// flag: &flag
 			oper = append(oper, opFLG)
-		} else if isImm(line.list[i]) {
+
+		case isIMM(str):
+			// immediate: $256, $0x100
 			oper = append(oper, opIMM)
-		} else if isDir(line.list[i]) {
-			oper = append(oper, opDIR)
-		} else if isInd(line.list[i]) {
-			oper = append(oper, opIND)
-		} else if isCond(line.list[i]) {
-			// no-op
-			// conditions are ignored when compiling operands
-		} else if isLabel(line.list[i]) {
+
+		case strings.HasPrefix(str, "(") && strings.HasSuffix(str, ")"):
+			inner := strings.TrimSpace(str[1 : len(str)-1])
+			switch {
+			case isDIR(inner):
+				// direct: 256, 0x100
+				oper = append(oper, opDIR)
+
+			case isLBL(inner):
+				// direct: label
+				oper = append(oper, opDIR)
+
+			case strings.Contains(inner, "+"):
+				// indirect + offset: %rx + 256
+				reg, off, ok := strings.Cut(inner, "+")
+
+				if ok && isREG(strings.TrimSpace(reg)) && isOFF(strings.TrimSpace(off)) {
+					oper = append(oper, opIND)
+					oper = append(oper, opOFF)
+				}
+
+			case isREG(inner):
+				// indirect: %rx
+				oper = append(oper, opIND)
+
+			}
+
+		case isCND(str):
+			// cond: |cond
+			// no-op during assembly
+
+		case isLBL(str):
+			// label: label
 			oper = append(oper, opLBL)
+
+		default:
+			return oper, fmt.Errorf("unrecognised operand: %s", str)
 		}
 	}
 
@@ -54,8 +92,8 @@ func parseCond(line *asmLine) (uint16, error) {
 	var cond uint16 = 0
 
 	for i := range line.list {
-		if isCond(line.list[i]) {
-			flag, err := getCond(line.list[i])
+		if isCND(line.list[i]) {
+			flag, err := getCND(line.list[i])
 			if err != nil {
 				return 0, err
 			}
