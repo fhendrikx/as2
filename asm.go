@@ -39,7 +39,7 @@ func (a *asmType) Symbols() (symType, error) {
 		if strings.Contains(line.text, ":") {
 			// label
 
-			label := strings.TrimSuffix(line.text, ":")
+			label := strings.TrimSpace(strings.TrimSuffix(line.text, ":"))
 
 			sym.Add(label, ip, symLBL)
 		} else if strings.Contains(line.text, ".align") {
@@ -58,7 +58,7 @@ func (a *asmType) Symbols() (symType, error) {
 		} else if strings.Contains(line.text, ".dw") {
 			// define
 
-			label := strings.TrimPrefix(line.text, ".dw")
+			label := strings.TrimSpace(strings.TrimPrefix(line.text, ".dw"))
 
 			sym.Add(label, ip, symDEF)
 

@@ -22,7 +22,7 @@ type symType map[string]symItem
 
 func (s symType) Add(name string, ip uint16, cat symCat) error {
 	if _, exists := s[name]; exists {
-		return fmt.Errorf("duplicate symbol %s", name)
+		return fmt.Errorf("duplicate symbol: %s", name)
 	}
 	s[name] = symItem{ip: ip, cat: cat}
 	return nil

@@ -7,6 +7,24 @@ import (
 	"strings"
 )
 
+func Split(line string) []string {
+	depth := 0
+	return strings.FieldsFunc(line, func(r rune) bool {
+		switch r {
+		case '(':
+			depth++
+			return false
+		case ')':
+			if depth > 0 {
+				depth--
+			}
+			return false
+		}
+		// we split the line but ignore stuff in parenthesis
+		return depth == 0 && (r == ',' || r == ' ')
+	})
+}
+
 func Load(name string) (asmType, error) {
 	asm := asmType{}
 
@@ -40,9 +58,7 @@ func Load(name string) (asmType, error) {
 
 		// list of fields
 
-		list := strings.FieldsFunc(line, func(r rune) bool {
-			return r == ',' || r == ' '
-		})
+		list := Split(line)
 
 		// ignore empty lines
 

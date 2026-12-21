@@ -81,11 +81,11 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			return 0, []uint16{0}, getError("invalid instruction", line)
 		case opLBL:
 			// jmp, call
-			lbl, err := sym.FindSymbol(line.list[1])
+			adr, err := sym.FindSymbol(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid label", line)
 			}
-			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), lbl}, nil
+			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), adr}, nil
 		default:
 			return 0, []uint16{0}, getError("invalid 1st operand", line)
 		}
@@ -124,7 +124,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				dir, err := getDir(line.list[2])
+				dir, err := getDir(line.list[2], sym)
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid direct", line)
 				}
@@ -135,11 +135,11 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				dst, err := getInd(line.list[2])
+				dst, off, err := getInd(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, dst, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, dst, dst), off}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}
@@ -182,7 +182,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			switch inst.ops[1] {
 			case opREG:
 				// cpy
-				dir, err := getDir(line.list[1])
+				dir, err := getDir(line.list[1], sym)
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid direct", line)
 				}
@@ -198,7 +198,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			switch inst.ops[1] {
 			case opREG:
 				// cpy
-				sr1, err := getInd(line.list[1])
+				sr1, off, err := getInd(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
@@ -206,7 +206,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid register", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst), off}, nil
 			default:
 				return 0, []uint16{0}, getError("invalid 2nd operand", line)
 			}

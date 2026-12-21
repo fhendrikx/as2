@@ -26,9 +26,22 @@ start:
     cpy %r1,%r0             # nop
     cpy $256,%r2
     cpy $0x1000,%r2
+
     cpy (256),%r3
-    cpy (0x1000),%r3
+    cpy (0x1000),%r1
+    cpy (test1),%r2
+    cpy (test2),%r2
     cpy (%r1),%r3
+    cpy (%r1 + 16),%r3
+    cpy (%r1 + 0x10),%r3
+
+    cpy %r3,(256)
+    cpy %r1,(0x1000)
+    cpy %r2,(test1)
+    cpy %r2,(test2)
+    cpy %r3,(%r1)
+    cpy %r3,(%r1 + 16)
+    cpy %r3,(%r1 + 0x10)
 
     cpy %sp,%r1
     cpy %r2,%sp

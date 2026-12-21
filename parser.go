@@ -2,7 +2,6 @@ package main
 
 import (
 	"errors"
-	"fmt"
 	"slices"
 )
 
@@ -93,5 +92,5 @@ func parseInst(line *asmLine) (instType, error) {
 		}
 	}
 
-	return instType{}, fmt.Errorf("unable to parse line: %s", line.text)
+	return instType{}, getError("unable to parse line", line)
 }
