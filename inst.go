@@ -42,6 +42,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		// 0 operands
 		//
 
+		// nop,ret,pushf,popf,halt
 		return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0)}, nil
 	} else if len(inst.ops) == 1 {
 		//
@@ -49,45 +50,54 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		//
 
 		switch inst.ops[0] {
-		case opREG:
-			// push, pop, inc, dec
-			sr1, err := getREG(line.list[1])
-			if err != nil {
-				return 0, []uint16{0}, getError("invalid register", line)
-			}
-			return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0)}, nil
-		case opRSP:
-			// error
-			return 0, []uint16{0}, getError("invalid instruction", line)
 		case opFLG:
-			// set, clr
+			// FLG
+			// set,clr
 			flg, err := getFLG(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid flag", line)
 			}
+			// we encode the flag bits in the two source register fields
 			return inst.size, []uint16{getEncoding(inst.opc, cond, (flg&12)>>2, (flg & 3), 0)}, nil
+
+		case opREG:
+			// REG
+			if inst.exp == 1 {
+				// push,pop
+				src, err := getREG(line.list[1])
+				if err != nil {
+					return 0, []uint16{0}, getError("invalid source reg", line)
+				}
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, 0)}, nil
+			} else {
+				// not,neg,inc,dec,shl,sar,shr
+				src, err := getREG(line.list[1])
+				if err != nil {
+					return 0, []uint16{0}, getError("invalid source reg", line)
+				}
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, src)}, nil
+			}
+
 		case opIMM:
+			// IMM
 			// push
 			imm, err := getIMM(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid immediate", line)
 			}
 			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
-		case opDIR:
-			// error
-			return 0, []uint16{0}, getError("invalid instruction", line)
-		case opIND:
-			// error
-			return 0, []uint16{0}, getError("invalid instruction", line)
+
 		case opLBL:
-			// jmp, call
-			adr, err := sym.FindSymbol(line.list[1])
+			// LBL
+			// jmp,call
+			add, err := sym.FindSymbol(line.list[1])
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid label", line)
 			}
-			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), adr}, nil
+			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), add}, nil
+
 		default:
-			return 0, []uint16{0}, getError("invalid 1st operand", line)
+			return 0, []uint16{0}, getError("invalid operand 1", line)
 		}
 	} else if len(inst.ops) == 2 {
 		//
@@ -98,66 +108,89 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		case opREG:
 			switch inst.ops[1] {
 			case opREG:
-				// cpy, add, sub
-				sr1, err := getREG(line.list[1])
-				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+				// REG,REG
+				if inst.exp == 2 {
+					// cpy,not,neg,inc,dec,shl,sar,shr
+					src, err := getREG(line.list[1])
+					if err != nil {
+						return 0, []uint16{0}, getError("invalid source reg", line)
+					}
+					dst, err := getREG(line.list[2])
+					if err != nil {
+						return 0, []uint16{0}, getError("invalid destination reg", line)
+					}
+					return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, dst)}, nil
+				} else {
+					// add,sub,adc,sbc,and,or,xor
+					sr1, err := getREG(line.list[1])
+					if err != nil {
+						return 0, []uint16{0}, getError("invalid source reg 1", line)
+					}
+					sr2, err := getREG(line.list[2])
+					if err != nil {
+						return 0, []uint16{0}, getError("invalid source reg 2", line)
+					}
+					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, sr2)}, nil
 				}
-				sr2, err := getREG(line.list[2])
-				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
-				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, sr2)}, nil
+
 			case opRSP:
+				// REG,RSP
 				// cpy
-				sr1, err := getREG(line.list[1])
+				src, err := getREG(line.list[1])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid source reg", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0)}, nil
-			case opIMM:
-				// error
-				return 0, []uint16{0}, getError("invalid instruction", line)
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, 0)}, nil
+
 			case opDIR:
+				// REG,DIR
 				// cpy
-				sr1, err := getREG(line.list[1])
+				src, err := getREG(line.list[1])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid source reg", line)
 				}
 				dir, err := getDIR(line.list[2], sym)
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid direct", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, 0), dir}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, 0), dir}, nil
+
 			case opIND:
+				// REG,IND
 				// cpy
-				sr1, err := getREG(line.list[1])
+				src, err := getREG(line.list[1])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid source reg", line)
 				}
-				dst, _, err := getIND(line.list[2])
+				ind, _, err := getIND(line.list[2])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, dst, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, ind)}, nil
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opRSP:
 			switch inst.ops[1] {
 			case opREG:
+				// RSP,REG
 				// cpy
-				sr2, err := getREG(line.list[2])
+				dst, err := getREG(line.list[2])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid destination reg", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, sr2, sr2)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst)}, nil
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opIMM:
 			switch inst.ops[1] {
 			case opREG:
+				// IMM,REG
 				// cpy
 				imm, err := getIMM(line.list[1])
 				if err != nil {
@@ -165,22 +198,27 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				}
 				dst, err := getREG(line.list[2])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid destination reg", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst), imm}, nil
+
 			case opRSP:
+				// IMM,RSP
 				// cpy
 				imm, err := getIMM(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid immediate", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opDIR:
 			switch inst.ops[1] {
 			case opREG:
+				// DIR,REG
 				// cpy
 				dir, err := getDIR(line.list[1], sym)
 				if err != nil {
@@ -188,30 +226,35 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				}
 				dst, err := getREG(line.list[2])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid destination reg", line)
 				}
 				return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, dst), dir}, nil
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opIND:
 			switch inst.ops[1] {
 			case opREG:
+				// IND,REG
 				// cpy
-				sr1, _, err := getIND(line.list[1])
+				src, _, err := getIND(line.list[1])
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid indirect", line)
 				}
 				dst, err := getREG(line.list[2])
 				if err != nil {
-					return 0, []uint16{0}, getError("invalid register", line)
+					return 0, []uint16{0}, getError("invalid destination reg", line)
 				}
-				return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst)}, nil
+				return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, dst)}, nil
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		default:
-			return 0, []uint16{0}, getError("invalid 1st operand", line)
+			return 0, []uint16{0}, getError("invalid operand 1", line)
 		}
 	} else if len(inst.ops) == 3 {
 		//
@@ -224,30 +267,34 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case opREG:
 				switch inst.ops[2] {
 				case opREG:
-					// add, sub
+					// REG,REG,REG
+					// add,sub,adc,sbc,and,or,xor
 					sr1, err := getREG(line.list[1])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid source reg 1", line)
 					}
 					sr2, err := getREG(line.list[2])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid source reg 2", line)
 					}
 					dst, err := getREG(line.list[3])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid destination reg", line)
 					}
 					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, sr2, dst)}, nil
+
 				default:
-					return 0, []uint16{0}, getError("invalid 3rd operand", line)
+					return 0, []uint16{0}, getError("invalid operand 3", line)
 				}
+
 			case opIMM:
 				switch inst.ops[2] {
 				case opREG:
-					// add, sub
-					sr1, err := getREG(line.list[1])
+					// REG,IMM,REG
+					// add,sub,adc,sbc,and,or,xor
+					src, err := getREG(line.list[1])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid source reg", line)
 					}
 					imm, err := getIMM(line.list[2])
 					if err != nil {
@@ -255,62 +302,71 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					}
 					dst, err := getREG(line.list[3])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid destination reg", line)
 					}
-					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, dst), imm}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, dst), imm}, nil
+
 				default:
-					return 0, []uint16{0}, getError("invalid 3rd operand", line)
+					return 0, []uint16{0}, getError("invalid operand 3", line)
 				}
+
 			case opIND:
 				switch inst.ops[2] {
 				case opOFF:
+					// REG,IND,OFF
 					// cpy
-					sr1, err := getREG(line.list[1])
+					src, err := getREG(line.list[1])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid source reg", line)
 					}
 					ind, off, err := getIND(line.list[2])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid indirect", line)
 					}
-					return inst.size, []uint16{getEncoding(inst.opc, cond, sr1, 0, ind), off}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, ind), off}, nil
 
 				default:
-					return 0, []uint16{0}, getError("invalid 3rd operand", line)
+					return 0, []uint16{0}, getError("invalid operand 3", line)
 				}
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opIMM:
 			switch inst.ops[1] {
 			case opREG:
 				switch inst.ops[2] {
 				case opREG:
-					// add, sub
+					// IMM,REG,REG
+					// sub, sbc
 					imm, err := getIMM(line.list[1])
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid immediate", line)
 					}
-					sr2, err := getREG(line.list[2])
+					src, err := getREG(line.list[2])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid source reg", line)
 					}
 					dst, err := getREG(line.list[3])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid destination reg", line)
 					}
-					return inst.size, []uint16{getEncoding(inst.opc, cond, 0, sr2, dst), imm}, nil
+					return inst.size, []uint16{getEncoding(inst.opc, cond, src, 0, dst), imm}, nil
 				default:
-					return 0, []uint16{0}, getError("invalid 3rd operand", line)
+					return 0, []uint16{0}, getError("invalid operand 3", line)
 				}
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		case opIND:
 			switch inst.ops[1] {
 			case opOFF:
 				switch inst.ops[2] {
 				case opREG:
+					// IND,OFF,REG
 					// cpy
 					ind, off, err := getIND(line.list[1])
 					if err != nil {
@@ -318,17 +374,20 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					}
 					dst, err := getREG(line.list[2])
 					if err != nil {
-						return 0, []uint16{0}, getError("invalid register", line)
+						return 0, []uint16{0}, getError("invalid destination reg", line)
 					}
 					return inst.size, []uint16{getEncoding(inst.opc, cond, ind, 0, dst), off}, nil
+
 				default:
-					return 0, []uint16{0}, getError("invalid 3rd operand", line)
+					return 0, []uint16{0}, getError("invalid operand 3", line)
 				}
+
 			default:
-				return 0, []uint16{0}, getError("invalid 2nd operand", line)
+				return 0, []uint16{0}, getError("invalid operand 2", line)
 			}
+
 		default:
-			return 0, []uint16{0}, getError("invalid 1st operand", line)
+			return 0, []uint16{0}, getError("invalid operand 1", line)
 		}
 	}
 

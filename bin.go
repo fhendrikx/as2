@@ -68,9 +68,7 @@ func (b *binType) Listing(name string, sym symType) error {
 		}
 	}
 
-	file.Close()
-
-	return nil
+	return file.Close()
 }
 
 func (b *binType) Save(name string, bigFlag bool) error {
@@ -99,7 +97,5 @@ func (b *binType) Save(name string, bigFlag bool) error {
 		}
 	}
 
-	file.Close()
-
-	return nil
+	return file.Close()
 }

@@ -1,5 +1,11 @@
 package main
 
+/**********************************************************************
+ * AS2 Assembler
+ *
+ * Ferry Hendrikx, 2026
+ **********************************************************************/
+
 import (
 	"fmt"
 	"os"
@@ -31,9 +37,9 @@ func main() {
 		},
 	}
 
-	rootCmd.Flags().BoolVarP(&bigFlag, "big", "b", false, "BigEndian Code")
-	rootCmd.Flags().BoolVarP(&lstFlag, "lst", "l", false, "Save Listing")
-	rootCmd.Flags().BoolVarP(&symFlag, "sym", "s", false, "Save Symbols")
+	rootCmd.Flags().BoolVarP(&bigFlag, "big", "b", false, "Generate BigEndian Code")
+	rootCmd.Flags().BoolVarP(&lstFlag, "lst", "l", false, "Save Listing Data")
+	rootCmd.Flags().BoolVarP(&symFlag, "sym", "s", false, "Save Symbol Data")
 
 	if err := rootCmd.Execute(); err != nil {
 		os.Exit(0x01)

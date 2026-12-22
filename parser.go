@@ -32,21 +32,25 @@ func parseOper(line *asmLine) ([]operType, error) {
 		str := strings.TrimSpace(line.list[i])
 
 		switch {
-		case isREG(str):
-			oper = append(oper, opREG)
-
-		case isRSP(str):
-			oper = append(oper, opRSP)
-
 		case isFLG(str):
 			// flag: &flag
 			oper = append(oper, opFLG)
+
+		case isREG(str):
+			// register: %rx
+			oper = append(oper, opREG)
+
+		case isRSP(str):
+			// register: %sp
+			oper = append(oper, opRSP)
 
 		case isIMM(str):
 			// immediate: $256, $0x100
 			oper = append(oper, opIMM)
 
 		case strings.HasPrefix(str, "(") && strings.HasSuffix(str, ")"):
+			// direct and indirect addressing
+
 			inner := strings.TrimSpace(str[1 : len(str)-1])
 			switch {
 			case isDIR(inner):

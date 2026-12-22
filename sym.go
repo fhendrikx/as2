@@ -60,7 +60,9 @@ func (s symType) Listing(name string) error {
 		}
 	}
 
-	file.Close()
+	if err := file.Close(); err != nil {
+		return err
+	}
 
 	return nil
 }

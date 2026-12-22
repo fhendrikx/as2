@@ -41,7 +41,9 @@ func (a *asmType) Symbols() (symType, error) {
 
 			label := strings.TrimSpace(strings.TrimSuffix(line.text, ":"))
 
-			sym.Add(label, ip, symLBL)
+			if err := sym.Add(label, ip, symLBL); err != nil {
+				return nil, err
+			}
 		} else if strings.Contains(line.text, ".align") {
 			// align
 
@@ -60,7 +62,9 @@ func (a *asmType) Symbols() (symType, error) {
 
 			label := strings.TrimSpace(strings.TrimPrefix(line.text, ".dw"))
 
-			sym.Add(label, ip, symDEF)
+			if err := sym.Add(label, ip, symDEF); err != nil {
+				return nil, err
+			}
 
 			// increment pointer
 
