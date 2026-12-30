@@ -57,8 +57,8 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid flag", line)
 			}
-			// we encode the flag bits in the two source register fields
-			return inst.size, []uint16{getEncoding(inst.opc, cond, (flg&12)>>2, (flg & 3), 0)}, nil
+			// we encode the flag bits in the lower 5 bits
+			return inst.size, []uint16{getEncoding(inst.opc, cond, (flg&16)>>4, (flg & 12)>>2, (flg & 3))}, nil
 
 		case opREG:
 			// REG

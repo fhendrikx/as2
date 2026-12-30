@@ -9,6 +9,7 @@ var flagTab = map[string]uint16{
 	"&cf": 2,
 	"&of": 4,
 	"&nf": 8,
+	"&if": 16,
 }
 
 // register table
