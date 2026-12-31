@@ -9,10 +9,6 @@ func getError(err string, line *asmLine) error {
 }
 
 func getEncoding(opc, flg, sr1, sr2, dst uint16) uint16 {
-	// nop sanity check
-	if opc == 0 {
-		return 0
-	}
 	// 6 bit inst | 4 bits cond | 2 bits sr1 | 2 bits sr2 | 2 bits dst
 	return (opc << 10) | (flg << 6) | ((sr1 & 3) << 4) | ((sr2 & 3) << 2) | (dst & 3)
 }
@@ -45,6 +41,10 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 		//
 		// 0 operands
 		//
+
+		if inst.opc == 0 && cond != 0 {
+			return 0, []uint16{0}, getError("invalid condition", line)
+		}
 
 		// nop,ret,pushf,popf,halt
 		return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0)}, nil
