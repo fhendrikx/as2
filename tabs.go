@@ -88,6 +88,9 @@ var instTab = map[string][]instType{
 	"ret": {
 		{size: 1, opc: 0x03, exp: 0},
 	},
+	"iret": {
+		{size: 1, opc: 0x04, exp: 0},
+	},
 
 	// flags
 
