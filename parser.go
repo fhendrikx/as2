@@ -82,7 +82,7 @@ func parseOper(line *asmLine) ([]operType, error) {
 
 		case isLBL(str):
 			// label: label
-			oper = append(oper, opLBL)
+			oper = append(oper, opIMM)
 
 		default:
 			return oper, fmt.Errorf("unrecognised operand: %s", str)

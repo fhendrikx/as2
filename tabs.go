@@ -59,7 +59,6 @@ const (
 	opIND          // indirect - (%rx)
 	opOFF          // offset - (%rx + 256), (%rx + 0x100)
 	opCND          // condition - |cond, |!cond
-	opLBL          // label
 )
 
 type instType struct {
@@ -80,10 +79,10 @@ var instTab = map[string][]instType{
 	},
 
 	"jmp": {
-		{size: 2, opc: 0x01, exp: 1, ops: []operType{opLBL}},
+		{size: 2, opc: 0x01, exp: 1, ops: []operType{opIMM}},
 	},
 	"call": {
-		{size: 2, opc: 0x02, exp: 1, ops: []operType{opLBL}},
+		{size: 2, opc: 0x02, exp: 1, ops: []operType{opIMM}},
 	},
 	"ret": {
 		{size: 1, opc: 0x03, exp: 0},
@@ -190,7 +189,6 @@ var instTab = map[string][]instType{
 		{size: 2, opc: 0x32, exp: 3, ops: []operType{opREG, opIMM, opREG}},
 		{size: 2, opc: 0x37, exp: 3, ops: []operType{opIMM, opREG, opREG}}, // special
 	},
-
 	"and": {
 		{size: 1, opc: 0x2C, exp: 3, ops: []operType{opREG, opREG}},
 		{size: 1, opc: 0x2C, exp: 3, ops: []operType{opREG, opREG, opREG}},

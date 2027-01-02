@@ -84,21 +84,12 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 
 		case opIMM:
 			// IMM
-			// push
-			imm, err := getIMM(line.list[1])
+			// jmp,call,push
+			imm, err := getIMM(line.list[1], sym)
 			if err != nil {
 				return 0, []uint16{0}, getError("invalid immediate", line)
 			}
 			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), imm}, nil
-
-		case opLBL:
-			// LBL
-			// jmp,call
-			add, err := sym.FindSymbol(line.list[1])
-			if err != nil {
-				return 0, []uint16{0}, getError("invalid label", line)
-			}
-			return inst.size, []uint16{getEncoding(inst.opc, cond, 0, 0, 0), add}, nil
 
 		default:
 			return 0, []uint16{0}, getError("invalid operand 1", line)
@@ -196,7 +187,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case opREG:
 				// IMM,REG
 				// cpy
-				imm, err := getIMM(line.list[1])
+				imm, err := getIMM(line.list[1], sym)
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid immediate", line)
 				}
@@ -209,7 +200,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 			case opRSP:
 				// IMM,RSP
 				// cpy
-				imm, err := getIMM(line.list[1])
+				imm, err := getIMM(line.list[1], sym)
 				if err != nil {
 					return 0, []uint16{0}, getError("invalid immediate", line)
 				}
@@ -300,7 +291,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid source reg", line)
 					}
-					imm, err := getIMM(line.list[2])
+					imm, err := getIMM(line.list[2], sym)
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid immediate", line)
 					}
@@ -344,7 +335,7 @@ func getBinary(line *asmLine, sym symType) (uint16, []uint16, error) {
 				case opREG:
 					// IMM,REG,REG
 					// sub, sbc
-					imm, err := getIMM(line.list[1])
+					imm, err := getIMM(line.list[1], sym)
 					if err != nil {
 						return 0, []uint16{0}, getError("invalid immediate", line)
 					}

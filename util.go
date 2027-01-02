@@ -84,14 +84,25 @@ func getFLG(str string) (uint16, error) {
 	return 0, errors.New("unrecognised flag")
 }
 
-func getIMM(str string) (uint16, error) {
-	str = strings.TrimPrefix(str, "$")
-	num, err := strconv.ParseInt(str, 0, 32)
+func getIMM(str string, sym symType) (uint16, error) {
+	// format: $100 or $0x100
+	if isIMM(str) {
+		str = strings.TrimPrefix(str, "$")
+		num, err := strconv.ParseInt(str, 0, 32)
+		if err != nil {
+			return 0, err
+		}
+
+		return uint16(num), nil
+	}
+
+	// format: label
+	adr, err := sym.FindSymbol(str)
 	if err != nil {
 		return 0, err
 	}
 
-	return uint16(num), nil
+	return adr, nil
 }
 
 func getDIR(str string, sym symType) (uint16, error) {
